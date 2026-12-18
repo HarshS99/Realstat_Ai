@@ -96,15 +96,25 @@ def _inject_custom_css() -> None:
             border-radius: 16px;
             padding: 1rem 1.05rem;
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+            min-width: 0;
         }
 
         [data-testid="stMetricLabel"] {
             color: #64748b;
             font-weight: 700;
+            overflow: visible;
+            white-space: normal;
         }
 
         [data-testid="stMetricValue"] {
             color: #0f172a;
+            font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+            line-height: 1.15;
+        }
+
+        [data-testid="stMetricDelta"] {
+            font-size: 0.78rem;
+            white-space: normal;
         }
 
         .hero-box {
