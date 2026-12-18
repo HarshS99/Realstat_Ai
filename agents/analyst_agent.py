@@ -103,7 +103,11 @@ def _extract_traces(messages: list[BaseMessage]) -> list[dict[str, Any]]:
     for msg in messages:
         if isinstance(msg, AIMessage):
             for tc in msg.tool_calls or []:
-                calls[tc["id"]] = {"tool": tc["name"], "arguments": tc.get("args", {}), "output": None}
+                calls[tc["id"]] = {
+                    "tool": tc["name"],
+                    "arguments": tc.get("args", {}),
+                    "output": None,
+                }
                 order.append(tc["id"])
         elif isinstance(msg, ToolMessage) and msg.tool_call_id in calls:
             raw = _text(msg.content)
@@ -142,7 +146,9 @@ class RealEstateAnalystAgent:
             middleware=[
                 # Caps model calls per run (replaces the manual max_iterations loop);
                 # "end" makes the agent stop gracefully instead of raising.
-                ModelCallLimitMiddleware(run_limit=self.max_iterations, exit_behavior="end"),
+                ModelCallLimitMiddleware(
+                    run_limit=self.max_iterations, exit_behavior="end"
+                ),
             ],
             name="real_estate_analyst",
         )
@@ -179,14 +185,20 @@ class RealEstateAnalystAgent:
         except NotFoundError as exc:
             fallback = select_fallback_groq_model(Groq(api_key=self.api_key))
             if not fallback or fallback == active_model:
-                raise RuntimeError(f"Groq API error while running agent: {exc}") from exc
-            logger.warning("Model %s unavailable; falling back to %s", active_model, fallback)
+                raise RuntimeError(
+                    f"Groq API error while running agent: {exc}"
+                ) from exc
+            logger.warning(
+                "Model %s unavailable; falling back to %s", active_model, fallback
+            )
             active_model = fallback
             try:
                 result = self._build_agent(active_model).invoke(payload, config=config)
             except Exception as exc2:
                 logger.error("Groq fallback call failed: %s", exc2)
-                raise RuntimeError(f"Groq API error while running agent: {exc2}") from exc2
+                raise RuntimeError(
+                    f"Groq API error while running agent: {exc2}"
+                ) from exc2
         except Exception as exc:
             logger.error("Agent run failed: %s", exc)
             raise RuntimeError(f"Groq API error while running agent: {exc}") from exc
@@ -199,7 +211,9 @@ class RealEstateAnalystAgent:
                 if answer:
                     break
         if not answer:
-            answer = "I completed the tool lookups, but no summary response was generated."
+            answer = (
+                "I completed the tool lookups, but no summary response was generated."
+            )
 
         return AgentResponse(
             answer=answer,

@@ -100,7 +100,11 @@ def get_market_statistics_tool(
             raise ValueError(f"furnishingstatus must be one of {FURNISHING_OPTIONS}")
         filtered = filtered[filtered["furnishingstatus"] == norm]
         applied_filters["furnishingstatus"] = norm
-    for col, val in [("airconditioning", airconditioning), ("prefarea", prefarea), ("mainroad", mainroad)]:
+    for col, val in [
+        ("airconditioning", airconditioning),
+        ("prefarea", prefarea),
+        ("mainroad", mainroad),
+    ]:
         if val:
             norm = val.strip().lower()
             if norm not in {"yes", "no"}:
@@ -132,7 +136,9 @@ def get_market_statistics_tool(
             "median": round(float(filtered[TARGET_COL].median()), 2),
             "min": round(float(filtered[TARGET_COL].min()), 2),
             "max": round(float(filtered[TARGET_COL].max()), 2),
-            "std": round(float(filtered[TARGET_COL].std(ddof=1)) if len(filtered) > 1 else 0.0, 2),
+            "std": round(
+                float(filtered[TARGET_COL].std(ddof=1)) if len(filtered) > 1 else 0.0, 2
+            ),
         },
         "area_stats": {
             "mean_sqft": round(float(filtered["area"].mean()), 2),
@@ -162,9 +168,13 @@ def compare_properties_tool(
     compared = []
     for idx, raw_prop in enumerate(properties, start=1):
         label = str(raw_prop.get("label") or f"Property {idx}")
-        clean_input = _clean_property_dict({k: v for k, v in raw_prop.items() if k != "label"})
+        clean_input = _clean_property_dict(
+            {k: v for k, v in raw_prop.items() if k != "label"}
+        )
         pred = predict_property_price(clean_input, artifacts_dir=artifacts_dir)
-        shap_exp = explain_prediction_shap(clean_input, top_n=4, artifacts_dir=artifacts_dir)
+        shap_exp = explain_prediction_shap(
+            clean_input, top_n=4, artifacts_dir=artifacts_dir
+        )
         area = pred["validated_input"]["area"]
         compared.append(
             {
@@ -173,7 +183,9 @@ def compare_properties_tool(
                 "predicted_price": pred["predicted_price"],
                 "interval_80_low": pred["interval_80_low"],
                 "interval_80_high": pred["interval_80_high"],
-                "predicted_price_per_sqft": round(pred["predicted_price"] / max(area, 1.0), 2),
+                "predicted_price_per_sqft": round(
+                    pred["predicted_price"] / max(area, 1.0), 2
+                ),
                 "top_shap_drivers": shap_exp["top_contributions"],
             }
         )
@@ -182,12 +194,21 @@ def compare_properties_tool(
     lowest = sorted_by_price[0]
     highest = sorted_by_price[-1]
     return {
-        "model_used": compared[0]["inputs"] and load_artifacts(artifacts_dir)["metrics"]["best_model_name"],
+        "model_used": compared[0]["inputs"]
+        and load_artifacts(artifacts_dir)["metrics"]["best_model_name"],
         "comparison": compared,
         "summary": {
-            "highest_predicted": {"label": highest["label"], "price": highest["predicted_price"]},
-            "lowest_predicted": {"label": lowest["label"], "price": lowest["predicted_price"]},
-            "price_spread": round(highest["predicted_price"] - lowest["predicted_price"], 2),
+            "highest_predicted": {
+                "label": highest["label"],
+                "price": highest["predicted_price"],
+            },
+            "lowest_predicted": {
+                "label": lowest["label"],
+                "price": lowest["predicted_price"],
+            },
+            "price_spread": round(
+                highest["predicted_price"] - lowest["predicted_price"], 2
+            ),
             "disclaimer": "Comparisons use statistical ML estimates, not guaranteed market prices.",
         },
     }
@@ -238,7 +259,9 @@ def explain_property_shap_tool(
         )
 
     if resolved_global or "local_explanation" not in result:
-        result["global_shap_importance"] = artifacts["shap_summary"]["global_importance"][:resolved_top_n]
+        result["global_shap_importance"] = artifacts["shap_summary"][
+            "global_importance"
+        ][:resolved_top_n]
         result["global_base_value"] = artifacts["shap_summary"]["base_value"]
     return result
 
@@ -255,7 +278,9 @@ def analyze_market_data_tool(
 
     if kind == "correlation":
         corr = compute_correlation_matrix(df)
-        target_corr = corr[TARGET_COL].drop(labels=[TARGET_COL]).sort_values(ascending=False)
+        target_corr = (
+            corr[TARGET_COL].drop(labels=[TARGET_COL]).sort_values(ascending=False)
+        )
         return {
             "analysis_type": "correlation",
             "correlations_with_price": {k: float(v) for k, v in target_corr.items()},
@@ -297,7 +322,11 @@ def analyze_market_data_tool(
         }
 
     if kind == "price_segments":
-        tiers = pd.qcut(df[TARGET_COL], q=4, labels=["Budget (Q1)", "Mid-Low (Q2)", "Mid-High (Q3)", "Premium (Q4)"])
+        tiers = pd.qcut(
+            df[TARGET_COL],
+            q=4,
+            labels=["Budget (Q1)", "Mid-Low (Q2)", "Mid-High (Q3)", "Premium (Q4)"],
+        )
         seg_df = df.assign(segment=tiers)
         summary = (
             seg_df.groupby("segment", observed=False)
@@ -350,17 +379,36 @@ GROQ_TOOL_SCHEMAS: list[dict[str, Any]] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "area": {"type": "number", "description": "Property area in square feet (300-50000)."},
-                    "bedrooms": {"type": "integer", "description": "Number of bedrooms (1-15)."},
-                    "bathrooms": {"type": "integer", "description": "Number of bathrooms (1-15)."},
-                    "stories": {"type": "integer", "description": "Number of stories/floors (1-10)."},
-                    "parking": {"type": "integer", "description": "Number of parking spaces (0-10)."},
+                    "area": {
+                        "type": "number",
+                        "description": "Property area in square feet (300-50000).",
+                    },
+                    "bedrooms": {
+                        "type": "integer",
+                        "description": "Number of bedrooms (1-15).",
+                    },
+                    "bathrooms": {
+                        "type": "integer",
+                        "description": "Number of bathrooms (1-15).",
+                    },
+                    "stories": {
+                        "type": "integer",
+                        "description": "Number of stories/floors (1-10).",
+                    },
+                    "parking": {
+                        "type": "integer",
+                        "description": "Number of parking spaces (0-10).",
+                    },
                     "mainroad": {"type": "string", "enum": ["yes", "no"]},
                     "guestroom": {"type": "string", "enum": ["yes", "no"]},
                     "basement": {"type": "string", "enum": ["yes", "no"]},
                     "hotwaterheating": {"type": "string", "enum": ["yes", "no"]},
                     "airconditioning": {"type": "string", "enum": ["yes", "no"]},
-                    "prefarea": {"type": "string", "enum": ["yes", "no"], "description": "Located in preferred neighborhood."},
+                    "prefarea": {
+                        "type": "string",
+                        "enum": ["yes", "no"],
+                        "description": "Located in preferred neighborhood.",
+                    },
                     "furnishingstatus": {
                         "type": "string",
                         "enum": ["furnished", "semi-furnished", "unfurnished"],
@@ -423,15 +471,31 @@ GROQ_TOOL_SCHEMAS: list[dict[str, Any]] = [
                                 "mainroad": {"type": "string", "enum": ["yes", "no"]},
                                 "guestroom": {"type": "string", "enum": ["yes", "no"]},
                                 "basement": {"type": "string", "enum": ["yes", "no"]},
-                                "hotwaterheating": {"type": "string", "enum": ["yes", "no"]},
-                                "airconditioning": {"type": "string", "enum": ["yes", "no"]},
+                                "hotwaterheating": {
+                                    "type": "string",
+                                    "enum": ["yes", "no"],
+                                },
+                                "airconditioning": {
+                                    "type": "string",
+                                    "enum": ["yes", "no"],
+                                },
                                 "prefarea": {"type": "string", "enum": ["yes", "no"]},
                                 "furnishingstatus": {
                                     "type": "string",
-                                    "enum": ["furnished", "semi-furnished", "unfurnished"],
+                                    "enum": [
+                                        "furnished",
+                                        "semi-furnished",
+                                        "unfurnished",
+                                    ],
                                 },
                             },
-                            "required": ["area", "bedrooms", "bathrooms", "stories", "parking"],
+                            "required": [
+                                "area",
+                                "bedrooms",
+                                "bathrooms",
+                                "stories",
+                                "parking",
+                            ],
                         },
                     }
                 },

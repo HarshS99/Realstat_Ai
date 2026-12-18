@@ -376,8 +376,14 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
     c1.metric("Dataset Properties", f"{len(df):,}")
     c2.metric("Mean Property Price", _format_num(df[TARGET_COL].mean()))
     c3.metric("Median Property Price", _format_num(df[TARGET_COL].median()))
-    c4.metric(f"Best Model ({best_name})", f"R² {best_row['test_r2']:.3f}", f"CV RMSE {best_row['cv_rmse']:,.0f}")
-    c5.metric("RAG Documents", f"{len(rag.list_documents())}", f"{len(rag.chunks)} chunks")
+    c4.metric(
+        f"Best Model ({best_name})",
+        f"R² {best_row['test_r2']:.3f}",
+        f"CV RMSE {best_row['cv_rmse']:,.0f}",
+    )
+    c5.metric(
+        "RAG Documents", f"{len(rag.list_documents())}", f"{len(rag.chunks)} chunks"
+    )
 
     st.markdown("### Executive Market Overview")
     left, right = st.columns([1.15, 1])
@@ -391,7 +397,9 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
             title="Property Price Distribution (Historical Dataset)",
             color_discrete_sequence=["#2563eb"],
         )
-        fig_dist.update_layout(xaxis_title="Price (dataset units)", yaxis_title="Property Count")
+        fig_dist.update_layout(
+            xaxis_title="Price (dataset units)", yaxis_title="Property Count"
+        )
         st.plotly_chart(fig_dist, width="stretch")
 
     with right:
@@ -405,7 +413,9 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
             color="mean_abs_shap",
             color_continuous_scale="Blues",
         )
-        fig_shap.update_layout(coloraxis_showscale=False, xaxis_title="Mean |SHAP Impact|", yaxis_title="")
+        fig_shap.update_layout(
+            coloraxis_showscale=False, xaxis_title="Mean |SHAP Impact|", yaxis_title=""
+        )
         st.plotly_chart(fig_shap, width="stretch")
 
     st.markdown("### Platform Modules")
@@ -430,27 +440,49 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
 
 def render_prediction(df: pd.DataFrame, artifacts: dict[str, Any]) -> None:
     st.title("Property Price Prediction")
-    st.caption("Estimate residential property value using the cross-validated ML pipeline with SHAP explainability.")
+    st.caption(
+        "Estimate residential property value using the cross-validated ML pipeline with SHAP explainability."
+    )
 
     with st.form("prediction_form"):
         col1, col2, col3 = st.columns(3)
         with col1:
-            area = st.number_input("Property Area (sq ft)", min_value=300, max_value=50000, value=5000, step=100)
-            bedrooms = st.number_input("Bedrooms", min_value=1, max_value=15, value=3, step=1)
-            bathrooms = st.number_input("Bathrooms", min_value=1, max_value=15, value=2, step=1)
-            stories = st.number_input("Stories", min_value=1, max_value=10, value=2, step=1)
+            area = st.number_input(
+                "Property Area (sq ft)",
+                min_value=300,
+                max_value=50000,
+                value=5000,
+                step=100,
+            )
+            bedrooms = st.number_input(
+                "Bedrooms", min_value=1, max_value=15, value=3, step=1
+            )
+            bathrooms = st.number_input(
+                "Bathrooms", min_value=1, max_value=15, value=2, step=1
+            )
+            stories = st.number_input(
+                "Stories", min_value=1, max_value=10, value=2, step=1
+            )
 
         with col2:
-            parking = st.number_input("Parking Spaces", min_value=0, max_value=10, value=1, step=1)
-            furnishingstatus = st.selectbox("Furnishing Status", options=FURNISHING_OPTIONS, index=0)
+            parking = st.number_input(
+                "Parking Spaces", min_value=0, max_value=10, value=1, step=1
+            )
+            furnishingstatus = st.selectbox(
+                "Furnishing Status", options=FURNISHING_OPTIONS, index=0
+            )
             mainroad = st.selectbox("Main Road Access", options=YES_NO_OPTIONS, index=0)
             prefarea = st.selectbox("Preferred Area", options=YES_NO_OPTIONS, index=0)
 
         with col3:
-            airconditioning = st.selectbox("Air Conditioning", options=YES_NO_OPTIONS, index=0)
+            airconditioning = st.selectbox(
+                "Air Conditioning", options=YES_NO_OPTIONS, index=0
+            )
             guestroom = st.selectbox("Guest Room", options=YES_NO_OPTIONS, index=1)
             basement = st.selectbox("Basement", options=YES_NO_OPTIONS, index=1)
-            hotwaterheating = st.selectbox("Hot Water Heating", options=YES_NO_OPTIONS, index=1)
+            hotwaterheating = st.selectbox(
+                "Hot Water Heating", options=YES_NO_OPTIONS, index=1
+            )
 
         submitted = st.form_submit_button("Predict Property Price", type="primary")
 
@@ -489,12 +521,18 @@ def render_prediction(df: pd.DataFrame, artifacts: dict[str, Any]) -> None:
         k1.metric("Estimated Price (ML)", _format_num(pred["predicted_price"]))
         k2.metric("80% Empirical Range (Low)", _format_num(pred["interval_80_low"]))
         k3.metric("80% Empirical Range (High)", _format_num(pred["interval_80_high"]))
-        k4.metric("Selected Model", pred["model_used"], f"Test R² {pred['test_r2']:.3f}")
+        k4.metric(
+            "Selected Model", pred["model_used"], f"Test R² {pred['test_r2']:.3f}"
+        )
 
         left, right = st.columns(2)
         with left:
-            contrib_df = pd.DataFrame(shap_exp["top_contributions"]).sort_values("shap_impact")
-            contrib_df["color"] = np.where(contrib_df["shap_impact"] >= 0, "Positive Driver", "Negative Driver")
+            contrib_df = pd.DataFrame(shap_exp["top_contributions"]).sort_values(
+                "shap_impact"
+            )
+            contrib_df["color"] = np.where(
+                contrib_df["shap_impact"] >= 0, "Positive Driver", "Negative Driver"
+            )
             fig_local = px.bar(
                 contrib_df,
                 x="shap_impact",
@@ -502,9 +540,14 @@ def render_prediction(df: pd.DataFrame, artifacts: dict[str, Any]) -> None:
                 color="color",
                 orientation="h",
                 title="Local SHAP Feature Contributions (Impact vs Base Value)",
-                color_discrete_map={"Positive Driver": "#10b981", "Negative Driver": "#ef4444"},
+                color_discrete_map={
+                    "Positive Driver": "#10b981",
+                    "Negative Driver": "#ef4444",
+                },
             )
-            fig_local.update_layout(xaxis_title="SHAP Price Contribution", yaxis_title="")
+            fig_local.update_layout(
+                xaxis_title="SHAP Price Contribution", yaxis_title=""
+            )
             st.plotly_chart(fig_local, width="stretch")
 
         with right:
@@ -572,7 +615,9 @@ def render_model_comparison(artifacts: dict[str, Any]) -> None:
         )
     with col_btn:
         if st.button("Retrain All Models"):
-            with st.spinner("Running 5-fold CV hyperparameter tuning across 5 models..."):
+            with st.spinner(
+                "Running 5-fold CV hyperparameter tuning across 5 models..."
+            ):
                 train_and_evaluate()
                 st.cache_resource.clear()
                 st.rerun()
@@ -715,7 +760,12 @@ def render_eda(df: pd.DataFrame) -> None:
     c4.metric("Duplicate Rows", f"{eda['duplicate_rows']}")
 
     tab1, tab2, tab3, tab4 = st.tabs(
-        ["Price & Feature Relationships", "Category Averages", "Correlations", "Outliers & Data Preview"]
+        [
+            "Price & Feature Relationships",
+            "Category Averages",
+            "Correlations",
+            "Outliers & Data Preview",
+        ]
     )
 
     with tab1:
@@ -811,9 +861,15 @@ def render_eda(df: pd.DataFrame) -> None:
 
         b1, b2 = st.columns(2)
         with b1:
-            st.plotly_chart(px.box(df, y=TARGET_COL, title="Price Outliers (IQR Box Plot)"), width="stretch")
+            st.plotly_chart(
+                px.box(df, y=TARGET_COL, title="Price Outliers (IQR Box Plot)"),
+                width="stretch",
+            )
         with b2:
-            st.plotly_chart(px.box(df, y="area", title="Area Outliers (IQR Box Plot)"), width="stretch")
+            st.plotly_chart(
+                px.box(df, y="area", title="Area Outliers (IQR Box Plot)"),
+                width="stretch",
+            )
 
         st.markdown("#### Dataset Sample")
         st.dataframe(df.head(50), width="stretch", hide_index=True)
@@ -827,7 +883,9 @@ def render_ai_analyst(api_key: str, model_name: str) -> None:
     )
 
     if not api_key:
-        st.warning("Enter your Groq API key in the sidebar (or set GROQ_API_KEY in .env) to run the AI Analyst.")
+        st.warning(
+            "Enter your Groq API key in the sidebar (or set GROQ_API_KEY in .env) to run the AI Analyst."
+        )
 
     if "analyst_messages" not in st.session_state:
         st.session_state["analyst_messages"] = []
@@ -840,7 +898,9 @@ def render_ai_analyst(api_key: str, model_name: str) -> None:
         "Generate an executive market report summarizing price distributions, correlations, price segments, and which ML model performed best.",
     ]
     selected_prompt = None
-    for idx, label in enumerate(["Predict + Explain SHAP", "Compare 2 Properties", "Generate Market Report"]):
+    for idx, label in enumerate(
+        ["Predict + Explain SHAP", "Compare 2 Properties", "Generate Market Report"]
+    ):
         if q_cols[idx].button(label, width="stretch"):
             selected_prompt = prompts[idx]
 
@@ -854,13 +914,19 @@ def render_ai_analyst(api_key: str, model_name: str) -> None:
             if msg.get("tool_traces"):
                 with st.expander(f"Tool Calls Executed ({len(msg['tool_traces'])})"):
                     for trace in msg["tool_traces"]:
-                        st.markdown(f"**`{trace['tool']}`** — args: `{trace['arguments']}`")
+                        st.markdown(
+                            f"**`{trace['tool']}`** — args: `{trace['arguments']}`"
+                        )
                         st.json(trace["output"])
 
-    user_input = st.chat_input("Ask the AI Real Estate Analyst anything about properties or market data...")
+    user_input = st.chat_input(
+        "Ask the AI Real Estate Analyst anything about properties or market data..."
+    )
     active_query = selected_prompt or user_input
     if active_query:
-        st.session_state["analyst_messages"].append({"role": "user", "content": active_query})
+        st.session_state["analyst_messages"].append(
+            {"role": "user", "content": active_query}
+        )
         with st.chat_message("user"):
             st.markdown(active_query)
 
@@ -868,12 +934,16 @@ def render_ai_analyst(api_key: str, model_name: str) -> None:
             if not api_key:
                 err_msg = "GROQ_API_KEY is missing. Add your API key in the sidebar or `.env` file."
                 st.error(err_msg)
-                st.session_state["analyst_messages"].append({"role": "assistant", "content": err_msg})
+                st.session_state["analyst_messages"].append(
+                    {"role": "assistant", "content": err_msg}
+                )
                 return
 
             with st.spinner("Agent reasoning and executing real estate tools..."):
                 try:
-                    agent = RealEstateAnalystAgent(api_key=api_key, model_name=model_name)
+                    agent = RealEstateAnalystAgent(
+                        api_key=api_key, model_name=model_name
+                    )
                     history = [
                         {"role": m["role"], "content": m["content"]}
                         for m in st.session_state["analyst_messages"][:-1]
@@ -881,9 +951,13 @@ def render_ai_analyst(api_key: str, model_name: str) -> None:
                     res = agent.run(active_query, chat_history=history)
                     st.markdown(res.answer)
                     if res.tool_traces:
-                        with st.expander(f"Tool Calls Executed ({len(res.tool_traces)})"):
+                        with st.expander(
+                            f"Tool Calls Executed ({len(res.tool_traces)})"
+                        ):
                             for trace in res.tool_traces:
-                                st.markdown(f"**`{trace['tool']}`** — args: `{trace['arguments']}`")
+                                st.markdown(
+                                    f"**`{trace['tool']}`** — args: `{trace['arguments']}`"
+                                )
                                 st.json(trace["output"])
                     st.session_state["analyst_messages"].append(
                         {
@@ -905,10 +979,14 @@ def render_rag_chatbot(rag: RAGEngine, api_key: str, model_name: str) -> None:
 
     docs = rag.list_documents()
     if docs:
-        doc_names = ", ".join(f"`{d['source']}` ({d['chunk_count']} chunks)" for d in docs)
+        doc_names = ", ".join(
+            f"`{d['source']}` ({d['chunk_count']} chunks)" for d in docs
+        )
         st.info(f"Active Knowledge Base: {doc_names}")
     else:
-        st.warning("No documents uploaded yet. Go to **Upload Documents** to index PDF, TXT, or DOCX files.")
+        st.warning(
+            "No documents uploaded yet. Go to **Upload Documents** to index PDF, TXT, or DOCX files."
+        )
 
     if "rag_messages" not in st.session_state:
         st.session_state["rag_messages"] = []
@@ -929,14 +1007,18 @@ def render_rag_chatbot(rag: RAGEngine, api_key: str, model_name: str) -> None:
                             f"> {cit['excerpt']}"
                         )
 
-    question = st.chat_input("Ask a question grounded in your uploaded real estate documents...")
+    question = st.chat_input(
+        "Ask a question grounded in your uploaded real estate documents..."
+    )
     if question:
         st.session_state["rag_messages"].append({"role": "user", "content": question})
         with st.chat_message("user"):
             st.markdown(question)
 
         with st.chat_message("assistant"):
-            with st.spinner("Searching FAISS vector index and generating grounded response..."):
+            with st.spinner(
+                "Searching FAISS vector index and generating grounded response..."
+            ):
                 try:
                     history = [
                         {"role": m["role"], "content": m["content"]}
@@ -951,7 +1033,9 @@ def render_rag_chatbot(rag: RAGEngine, api_key: str, model_name: str) -> None:
                     )
                     st.markdown(resp.answer)
                     if resp.citations:
-                        with st.expander(f"Sources & Citations ({len(resp.citations)})"):
+                        with st.expander(
+                            f"Sources & Citations ({len(resp.citations)})"
+                        ):
                             for cit in resp.citations:
                                 st.markdown(
                                     f"**{cit['source']}** ({cit['location']}) — similarity `{cit['score']:.3f}`\n"
@@ -970,7 +1054,9 @@ def render_rag_chatbot(rag: RAGEngine, api_key: str, model_name: str) -> None:
 
 def render_upload_documents(rag: RAGEngine) -> None:
     st.title("Upload Documents")
-    st.caption("Upload PDF, TXT, or DOCX documents to embed with Sentence Transformers and index into FAISS.")
+    st.caption(
+        "Upload PDF, TXT, or DOCX documents to embed with Sentence Transformers and index into FAISS."
+    )
 
     uploaded_files = st.file_uploader(
         "Choose real estate reports, methodology docs, or research files",
@@ -978,7 +1064,9 @@ def render_upload_documents(rag: RAGEngine) -> None:
         accept_multiple_files=True,
     )
 
-    if uploaded_files and st.button("Process & Index Uploaded Documents", type="primary"):
+    if uploaded_files and st.button(
+        "Process & Index Uploaded Documents", type="primary"
+    ):
         progress = st.progress(0)
         for idx, file_obj in enumerate(uploaded_files, start=1):
             try:
@@ -1000,7 +1088,9 @@ def render_upload_documents(rag: RAGEngine) -> None:
 
         col_del, col_clr = st.columns([2, 1])
         with col_del:
-            doc_to_delete = st.selectbox("Select document to remove", options=[d["source"] for d in docs])
+            doc_to_delete = st.selectbox(
+                "Select document to remove", options=[d["source"] for d in docs]
+            )
             if st.button("Remove Selected Document"):
                 removed = rag.delete_document(doc_to_delete)
                 st.success(f"Removed {removed} chunks from `{doc_to_delete}`.")
@@ -1023,8 +1113,7 @@ def render_upload_documents(rag: RAGEngine) -> None:
 def render_about(artifacts: dict[str, Any]) -> None:
     st.title("About RealEstate AI")
     metrics = artifacts["metrics"]
-    st.markdown(
-        f"""
+    st.markdown(f"""
         ### System Architecture
         - **Data & Preprocessing (`utils/preprocessing.py`)**: Loads the real 545-property housing dataset (`data/housing.csv`),
           validates inputs, computes EDA/IQR outlier diagnostics, engineers domain features (`log_area`, `total_rooms`,
@@ -1046,8 +1135,7 @@ def render_about(artifacts: dict[str, Any]) -> None:
         Regression model outputs reflect statistical patterns in historical tabular property features and omit unrecorded
         factors (exact neighborhood micro-location, interior condition, legal encumbrances, macroeconomic rates).
         Predicted values must never be treated as guaranteed selling prices or certified appraisals.
-        """
-    )
+        """)
 
 
 def main() -> None:

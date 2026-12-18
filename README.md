@@ -59,7 +59,7 @@ RealEstate_AI/
 │   └── preprocessing.py      # Validation, EDA, IQR outliers, feature engineering, ColumnTransformer
 ├── models/
 │   ├── train.py              # Leakage-free CV training, model selection, SHAP, prediction
-│   └── artifacts/            # Persisted best_model.joblib, model_metrics.json, shap_summary.json
+│   └── artifacts/            # Persisted model, metrics, evaluation, and SHAP artifacts
 ├── tools/
 │   └── property_tools.py     # 5 real tools + Groq function-calling schemas
 ├── agents/

@@ -72,7 +72,9 @@ def _make_sample_pdf_bytes(text: str) -> bytes:
         b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
         b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
         b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
-        f"4 0 obj << /Length {len(stream)} >> stream\n".encode("latin-1") + stream + b"\nendstream endobj\n",
+        f"4 0 obj << /Length {len(stream)} >> stream\n".encode("latin-1")
+        + stream
+        + b"\nendstream endobj\n",
         b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
     ]
     buffer = io.BytesIO()
@@ -86,7 +88,9 @@ def _make_sample_pdf_bytes(text: str) -> bytes:
     for off in offsets:
         buffer.write(f"{off:010d} 00000 n \n".encode("latin-1"))
     buffer.write(
-        f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1")
+        f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "latin-1"
+        )
     )
     return buffer.getvalue()
 
@@ -149,11 +153,20 @@ def test_input_validation_and_masking() -> None:
     assert valid["furnishingstatus"] == "furnished"
 
     with pytest.raises(ValueError):
-        validate_property_input({"area": 50, "bedrooms": 3, "bathrooms": 2, "stories": 2, "parking": 1})
+        validate_property_input(
+            {"area": 50, "bedrooms": 3, "bathrooms": 2, "stories": 2, "parking": 1}
+        )
 
     with pytest.raises(ValueError):
         validate_property_input(
-            {"area": 4000, "bedrooms": 3, "bathrooms": 2, "stories": 2, "parking": 1, "furnishingstatus": "luxury"}
+            {
+                "area": 4000,
+                "bedrooms": 3,
+                "bathrooms": 2,
+                "stories": 2,
+                "parking": 1,
+                "furnishingstatus": "luxury",
+            }
         )
 
     assert mask_api_key("gsk_1234567890abcdef") == "gsk_...cdef"
@@ -165,7 +178,9 @@ def test_preprocessing_prevents_data_leakage() -> None:
     train_df = df[RAW_FEATURES].iloc[:400].copy()
     test_df = df[RAW_FEATURES].iloc[400:].copy()
     shifted_df = test_df.copy()
-    shifted_df["area"] = shifted_df["area"] * 100  # extreme shift must never leak into fitted stats
+    shifted_df["area"] = (
+        shifted_df["area"] * 100
+    )  # extreme shift must never leak into fitted stats
 
     prep = build_preprocessor(scale_numeric=True)
     prep.fit(train_df)
@@ -182,11 +197,17 @@ def test_preprocessing_prevents_data_leakage() -> None:
     np.testing.assert_allclose(scaler.scale_, scale_before)
 
     # Same output width for train, test and shifted data
-    assert out_test.shape[1] == out_shifted.shape[1] == prep.transform(train_df).shape[1]
+    assert (
+        out_test.shape[1] == out_shifted.shape[1] == prep.transform(train_df).shape[1]
+    )
 
     # Fitted stats come from the training split only.
     # NOTE: adjust if your numeric pipeline applies a transform (e.g. log) before scaling.
-    num_cols = list(next(cols for name, _, cols in column_transformer.transformers_ if name == "num"))
+    num_cols = list(
+        next(
+            cols for name, _, cols in column_transformer.transformers_ if name == "num"
+        )
+    )
     area_idx = num_cols.index("area")
     assert scaler.mean_[area_idx] == pytest.approx(train_df["area"].mean())
     assert scaler.scale_[area_idx] == pytest.approx(train_df["area"].std(ddof=0))
@@ -208,7 +229,16 @@ def test_ml_metrics_and_best_model(artifacts: dict) -> None:
         "XGBoost",
     }
     for row in models:
-        for key in ("cv_mae", "cv_mse", "cv_rmse", "cv_r2", "test_mae", "test_mse", "test_rmse", "test_r2"):
+        for key in (
+            "cv_mae",
+            "cv_mse",
+            "cv_rmse",
+            "cv_r2",
+            "test_mae",
+            "test_mse",
+            "test_rmse",
+            "test_r2",
+        ):
             assert key in row
 
     # Best model must match lowest CV RMSE (not test RMSE)
@@ -220,25 +250,37 @@ def test_ml_metrics_and_best_model(artifacts: dict) -> None:
 def test_prediction_and_out_of_range(artifacts: dict) -> None:
     pred = predict_property_price(SAMPLE_PROPERTY, artifacts_dir=ARTIFACTS_DIR)
     assert pred["predicted_price"] > 0
-    assert pred["interval_80_low"] <= pred["predicted_price"] <= pred["interval_80_high"]
+    assert (
+        pred["interval_80_low"] <= pred["predicted_price"] <= pred["interval_80_high"]
+    )
     assert "not a guaranteed" in pred["disclaimer"].lower()
 
-    out_of_range = predict_property_price({**SAMPLE_PROPERTY, "area": 30000}, artifacts_dir=ARTIFACTS_DIR)
+    out_of_range = predict_property_price(
+        {**SAMPLE_PROPERTY, "area": 30000}, artifacts_dir=ARTIFACTS_DIR
+    )
     assert out_of_range["out_of_range_features"]
 
 
 @integration
 def test_shap_explanation_is_additive(artifacts: dict) -> None:
-    shap_exp = explain_prediction_shap(SAMPLE_PROPERTY, top_n=6, artifacts_dir=ARTIFACTS_DIR)
+    shap_exp = explain_prediction_shap(
+        SAMPLE_PROPERTY, top_n=6, artifacts_dir=ARTIFACTS_DIR
+    )
     assert len(shap_exp["top_contributions"]) == 6
-    total_shap = shap_exp["base_value"] + sum(c["shap_impact"] for c in shap_exp["all_contributions"])
+    total_shap = shap_exp["base_value"] + sum(
+        c["shap_impact"] for c in shap_exp["all_contributions"]
+    )
     assert abs(total_shap - shap_exp["model_output"]) < 100.0
     assert abs(total_shap - shap_exp["predicted_price"]) < 100.0
 
 
 def test_interval_calibration() -> None:
     # Relative calibration scales interval width with price
-    rel_calib = {"price_floor": 400000.0, "rel_residual_q10": -0.2, "rel_residual_q90": 0.25}
+    rel_calib = {
+        "price_floor": 400000.0,
+        "rel_residual_q10": -0.2,
+        "rel_residual_q90": 0.25,
+    }
     lo_small, hi_small = _interval_from_calibration(np.array([2_000_000.0]), rel_calib)
     lo_large, hi_large = _interval_from_calibration(np.array([8_000_000.0]), rel_calib)
     assert (hi_large[0] - lo_large[0]) > (hi_small[0] - lo_small[0])
@@ -275,7 +317,14 @@ def test_agent_tools_end_to_end() -> None:
 
     comp = compare_properties_tool(
         [
-            {"label": "Starter", "area": 3200, "bedrooms": 2, "bathrooms": 1, "stories": 1, "parking": 0},
+            {
+                "label": "Starter",
+                "area": 3200,
+                "bedrooms": 2,
+                "bathrooms": 1,
+                "stories": 1,
+                "parking": 0,
+            },
             {
                 "label": "Luxury",
                 "area": 7500,
@@ -304,7 +353,13 @@ def test_agent_tools_end_to_end() -> None:
     assert "local_explanation" in shap_res
     assert "global_shap_importance" in shap_res
 
-    for kind in ("correlation", "group_by", "outliers", "price_segments", "model_performance"):
+    for kind in (
+        "correlation",
+        "group_by",
+        "outliers",
+        "price_segments",
+        "model_performance",
+    ):
         res = analyze_market_data_tool(kind)
         assert res["analysis_type"] == kind
 
@@ -335,13 +390,26 @@ def rag_sources() -> dict[str, bytes]:
 
 
 def test_rag_text_extraction(rag_sources: dict[str, bytes]) -> None:
-    assert "Capitalization rate" in extract_document_segments(rag_sources["guide.pdf"], "guide.pdf")[0]["text"]
-    assert "Hedonic regression" in extract_document_segments(rag_sources["method.docx"], "method.docx")[0]["text"]
-    assert "air conditioning" in extract_document_segments(rag_sources["brief.txt"], "brief.txt")[0]["text"]
+    assert (
+        "Capitalization rate"
+        in extract_document_segments(rag_sources["guide.pdf"], "guide.pdf")[0]["text"]
+    )
+    assert (
+        "Hedonic regression"
+        in extract_document_segments(rag_sources["method.docx"], "method.docx")[0][
+            "text"
+        ]
+    )
+    assert (
+        "air conditioning"
+        in extract_document_segments(rag_sources["brief.txt"], "brief.txt")[0]["text"]
+    )
 
 
 @integration
-def test_rag_ingest_persistence_and_retrieval(tmp_path: Path, rag_sources: dict[str, bytes]) -> None:
+def test_rag_ingest_persistence_and_retrieval(
+    tmp_path: Path, rag_sources: dict[str, bytes]
+) -> None:
     rag = RAGEngine(store_dir=tmp_path)
     for name, data in rag_sources.items():
         rag.ingest_file(data, name)
@@ -351,7 +419,9 @@ def test_rag_ingest_persistence_and_retrieval(tmp_path: Path, rag_sources: dict[
     reloaded = RAGEngine(store_dir=tmp_path)
     assert len(reloaded.chunks) == len(rag.chunks)
 
-    hits = reloaded.retrieve("How is capitalization rate calculated?", top_k=3, min_score=0.25)
+    hits = reloaded.retrieve(
+        "How is capitalization rate calculated?", top_k=3, min_score=0.25
+    )
     assert hits
     assert hits[0].source == "guide.pdf"
 
@@ -361,7 +431,9 @@ def test_rag_ingest_persistence_and_retrieval(tmp_path: Path, rag_sources: dict[
 
 
 @integration
-def test_rag_refuses_unrelated_question(tmp_path: Path, rag_sources: dict[str, bytes]) -> None:
+def test_rag_refuses_unrelated_question(
+    tmp_path: Path, rag_sources: dict[str, bytes]
+) -> None:
     rag = RAGEngine(store_dir=tmp_path)
     for name, data in rag_sources.items():
         rag.ingest_file(data, name)
@@ -380,7 +452,9 @@ def test_rag_refuses_unrelated_question(tmp_path: Path, rag_sources: dict[str, b
 
 
 @integration
-def test_rag_no_answer_token_is_stripped(tmp_path: Path, rag_sources: dict[str, bytes]) -> None:
+def test_rag_no_answer_token_is_stripped(
+    tmp_path: Path, rag_sources: dict[str, bytes]
+) -> None:
     rag = RAGEngine(store_dir=tmp_path)
     for name, data in rag_sources.items():
         rag.ingest_file(data, name)
@@ -455,7 +529,9 @@ def test_groq_agent_tool_calling_loop() -> None:
                     }
                 ],
             ),
-            AIMessage(content="In the dataset, 3-bedroom homes represent the core mid-market segment."),
+            AIMessage(
+                content="In the dataset, 3-bedroom homes represent the core mid-market segment."
+            ),
         ]
     )
 

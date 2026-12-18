@@ -27,7 +27,6 @@ from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from utils.config import (
-    ALL_MODELS_PATH,
     ARTIFACTS_DIR,
     BEST_MODEL_PATH,
     DATASET_PATH,
@@ -39,18 +38,22 @@ from utils.config import (
     TARGET_COL,
     get_logger,
 )
-from utils.preprocessing import build_preprocessor, load_housing_data, validate_property_input
+from utils.preprocessing import (
+    build_preprocessor,
+    load_housing_data,
+    validate_property_input,
+)
 
 logger = get_logger(__name__)
 
 # ----------------------------------------------------------------------------
 # Settings
 # ----------------------------------------------------------------------------
-N_JOBS = 1               # raise (e.g. -1) if your environment allows multiprocessing
-OUTER_SPLITS = 5         # outer folds: unbiased performance estimate used for model selection
-INNER_SPLITS = 3         # inner folds: hyperparameter search only
-BACKGROUND_SIZE = 100    # rows of training data kept as SHAP background
-SHAP_SAMPLE_SIZE = 120   # rows of per-sample SHAP values saved for plots
+N_JOBS = 1  # raise (e.g. -1) if your environment allows multiprocessing
+OUTER_SPLITS = 5  # outer folds: unbiased performance estimate used for model selection
+INNER_SPLITS = 3  # inner folds: hyperparameter search only
+BACKGROUND_SIZE = 100  # rows of training data kept as SHAP background
+SHAP_SAMPLE_SIZE = 120  # rows of per-sample SHAP values saved for plots
 INTERVAL_QUANTILES = (10, 90)  # 80% prediction interval
 
 MODEL_SPECS: dict[str, dict[str, Any]] = {
@@ -66,7 +69,9 @@ MODEL_SPECS: dict[str, dict[str, Any]] = {
     },
     "Lasso Regression": {
         "estimator": Lasso(max_iter=20000, random_state=42),
-        "param_grid": {"model__alpha": [100.0, 500.0, 1000.0, 5000.0, 10000.0, 25000.0]},
+        "param_grid": {
+            "model__alpha": [100.0, 500.0, 1000.0, 5000.0, 10000.0, 25000.0]
+        },
         "scale_numeric": True,
     },
     "Random Forest": {
@@ -99,11 +104,18 @@ MODEL_SPECS: dict[str, dict[str, Any]] = {
 # ----------------------------------------------------------------------------
 # Metrics and small helpers
 # ----------------------------------------------------------------------------
-def compute_regression_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
+def compute_regression_metrics(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> dict[str, float]:
     """Compute standard regression evaluation metrics."""
     mae = float(mean_absolute_error(y_true, y_pred))
     mse = float(mean_squared_error(y_true, y_pred))
-    return {"mae": mae, "mse": mse, "rmse": float(np.sqrt(mse)), "r2": float(r2_score(y_true, y_pred))}
+    return {
+        "mae": mae,
+        "mse": mse,
+        "rmse": float(np.sqrt(mse)),
+        "r2": float(r2_score(y_true, y_pred)),
+    }
 
 
 def _to_dense(matrix: Any) -> np.ndarray:
@@ -129,10 +141,16 @@ def _feature_names(preprocessor: Any) -> list[str]:
 # ----------------------------------------------------------------------------
 # Prediction intervals (relative / heteroscedastic-aware)
 # ----------------------------------------------------------------------------
-def _interval_from_calibration(pred: np.ndarray, calib: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
+def _interval_from_calibration(
+    pred: np.ndarray, calib: dict[str, Any]
+) -> tuple[np.ndarray, np.ndarray]:
     """Scale the calibrated relative-residual quantiles by the predicted price."""
     pred = np.asarray(pred, dtype=float)
-    if "price_floor" in calib and "rel_residual_q10" in calib and "rel_residual_q90" in calib:
+    if (
+        "price_floor" in calib
+        and "rel_residual_q10" in calib
+        and "rel_residual_q90" in calib
+    ):
         scale = np.maximum(pred, calib["price_floor"])
         lower = np.maximum(0.0, pred + scale * calib["rel_residual_q10"])
         upper = np.maximum(lower, pred + scale * calib["rel_residual_q90"])
@@ -154,7 +172,9 @@ def _compute_oof_calibration(
     Relative residuals make the interval width grow with the predicted price,
     which fits house prices far better than a constant +/- band.
     """
-    oof_preds = cross_val_predict(clone(pipeline), X_train, y_train, cv=cv, n_jobs=N_JOBS)
+    oof_preds = cross_val_predict(
+        clone(pipeline), X_train, y_train, cv=cv, n_jobs=N_JOBS
+    )
     y_arr = y_train.to_numpy(dtype=float)
 
     price_floor = float(0.1 * np.median(y_arr))  # avoids blow-up for tiny predictions
@@ -175,7 +195,9 @@ def _compute_oof_calibration(
 # ----------------------------------------------------------------------------
 # SHAP
 # ----------------------------------------------------------------------------
-def _build_shap_explainer(pipeline: Pipeline, background_raw: pd.DataFrame) -> tuple[Any, list[str]]:
+def _build_shap_explainer(
+    pipeline: Pipeline, background_raw: pd.DataFrame
+) -> tuple[Any, list[str]]:
     """Build the right SHAP explainer for the winning estimator."""
     preprocessor = pipeline.named_steps["preprocessor"]
     estimator = pipeline.named_steps["model"]
@@ -191,7 +213,9 @@ def _build_shap_explainer(pipeline: Pipeline, background_raw: pd.DataFrame) -> t
     return explainer, feature_names
 
 
-def _shap_values_and_base(explainer: Any, X_trans: np.ndarray) -> tuple[np.ndarray, float]:
+def _shap_values_and_base(
+    explainer: Any, X_trans: np.ndarray
+) -> tuple[np.ndarray, float]:
     """Return (n_samples x n_features SHAP matrix, scalar base value) for any explainer type."""
     if hasattr(explainer, "shap_values") and hasattr(explainer, "expected_value"):
         values = explainer.shap_values(X_trans)
@@ -278,8 +302,14 @@ def train_and_evaluate(
         logger.info("Training and nested-cross-validating %s...", model_name)
         pipeline = Pipeline(
             steps=[
-                ("preprocessor", build_preprocessor(scale_numeric=spec["scale_numeric"])),
-                ("model", clone(spec["estimator"])),  # never mutate the module-level spec
+                (
+                    "preprocessor",
+                    build_preprocessor(scale_numeric=spec["scale_numeric"]),
+                ),
+                (
+                    "model",
+                    clone(spec["estimator"]),
+                ),  # never mutate the module-level spec
             ]
         )
 
@@ -296,7 +326,9 @@ def train_and_evaluate(
             learner = pipeline
 
         # Unbiased estimate: the grid search is re-run inside every outer fold
-        cv_res = cross_validate(learner, X_train, y_train, cv=outer_cv, scoring=scoring, n_jobs=1)
+        cv_res = cross_validate(
+            learner, X_train, y_train, cv=outer_cv, scoring=scoring, n_jobs=1
+        )
 
         # Final fit on the full training split (tuned with the inner CV)
         learner.fit(X_train, y_train)
@@ -337,7 +369,11 @@ def train_and_evaluate(
         }
         logger.info(
             "%s | Nested CV RMSE: %.2f | Nested CV R2: %.4f | Test RMSE: %.2f | Test R2: %.4f",
-            model_name, cv_rmse, cv_r2, test_metrics["rmse"], test_metrics["r2"],
+            model_name,
+            cv_rmse,
+            cv_r2,
+            test_metrics["rmse"],
+            test_metrics["r2"],
         )
 
     # Select strictly on nested-CV RMSE (train split only) so the test set stays untouched
@@ -352,11 +388,18 @@ def train_and_evaluate(
     test_pred = best_pipeline.predict(X_test)
     low, high = _interval_from_calibration(test_pred, calibration)
     y_test_arr = y_test.to_numpy()
-    calibration["test_interval_coverage"] = round(float(np.mean((y_test_arr >= low) & (y_test_arr <= high))), 4)
-    logger.info("80%% interval empirical coverage on test split: %.1f%%", 100 * calibration["test_interval_coverage"])
+    calibration["test_interval_coverage"] = round(
+        float(np.mean((y_test_arr >= low) & (y_test_arr <= high))), 4
+    )
+    logger.info(
+        "80%% interval empirical coverage on test split: %.1f%%",
+        100 * calibration["test_interval_coverage"],
+    )
 
     # Small SHAP background sample (full X_train is unnecessary and bloats the bundle)
-    background = X_train.sample(n=min(BACKGROUND_SIZE, len(X_train)), random_state=random_state)
+    background = X_train.sample(
+        n=min(BACKGROUND_SIZE, len(X_train)), random_state=random_state
+    )
     shap_summary = _compute_global_shap_summary(best_pipeline, background, X_test)
 
     training_ranges = {
@@ -388,7 +431,6 @@ def train_and_evaluate(
         "metadata": metadata,
     }
     joblib.dump(best_bundle, artifacts_dir / BEST_MODEL_PATH.name)
-    joblib.dump(trained_pipelines, artifacts_dir / ALL_MODELS_PATH.name)
     joblib.dump(
         {
             "predictions_by_model": predictions_by_model,
@@ -398,7 +440,9 @@ def train_and_evaluate(
         artifacts_dir / EVAL_DATA_PATH.name,
     )
     (artifacts_dir / METRICS_PATH.name).write_text(json.dumps(metadata, indent=2))
-    (artifacts_dir / SHAP_SUMMARY_PATH.name).write_text(json.dumps(shap_summary, indent=2))
+    (artifacts_dir / SHAP_SUMMARY_PATH.name).write_text(
+        json.dumps(shap_summary, indent=2)
+    )
 
     clear_caches()  # make sure later loads see the freshly trained artifacts
     logger.info("Saved all model artifacts to %s", artifacts_dir)
@@ -423,7 +467,10 @@ def _load_artifacts_cached(artifacts_dir: Path) -> dict[str, Any]:
         "shap": artifacts_dir / SHAP_SUMMARY_PATH.name,
     }
     if not all(p.exists() for p in paths.values()):
-        logger.info("Model artifacts incomplete in %s; running training pipeline...", artifacts_dir)
+        logger.info(
+            "Model artifacts incomplete in %s; running training pipeline...",
+            artifacts_dir,
+        )
         train_and_evaluate(artifacts_dir=artifacts_dir)
 
     return {
@@ -466,7 +513,9 @@ def predict_property_price(
     predicted_price = float(max(0.0, pipeline.predict(input_df)[0]))
 
     calib = metadata["confidence_calibration"]
-    best_row = next(m for m in metadata["models"] if m["model"] == metadata["best_model_name"])
+    best_row = next(
+        m for m in metadata["models"] if m["model"] == metadata["best_model_name"]
+    )
     low_arr, high_arr = _interval_from_calibration(np.array([predicted_price]), calib)
     lower_bound, upper_bound = float(low_arr[0]), float(high_arr[0])
 
@@ -474,10 +523,16 @@ def predict_property_price(
     for col, bounds in metadata["training_numeric_ranges"].items():
         val = float(validated[col])
         if val < bounds["min"] or val > bounds["max"]:
-            out_of_range.append(f"{col}={val} (training range {bounds['min']:.0f}–{bounds['max']:.0f})")
+            out_of_range.append(
+                f"{col}={val} (training range {bounds['min']:.0f}–{bounds['max']:.0f})"
+            )
 
     coverage = calib.get("test_interval_coverage")
-    coverage_note = f" (empirical coverage on held-out test data: {coverage:.0%})" if coverage is not None else ""
+    coverage_note = (
+        f" (empirical coverage on held-out test data: {coverage:.0%})"
+        if coverage is not None
+        else ""
+    )
     limitations = [
         "Estimated 80% prediction interval from out-of-fold relative residuals "
         f"(width scales with the predicted price){coverage_note}: {lower_bound:,.0f} to {upper_bound:,.0f}.",
@@ -488,7 +543,11 @@ def predict_property_price(
         "selling prices or formal appraisals.",
     ]
     if out_of_range:
-        limitations.append("Extrapolation warning — inputs outside training range: " + "; ".join(out_of_range) + ".")
+        limitations.append(
+            "Extrapolation warning — inputs outside training range: "
+            + "; ".join(out_of_range)
+            + "."
+        )
 
     return {
         "validated_input": validated,
@@ -515,14 +574,18 @@ def explain_prediction_shap(
     bundle = load_artifacts(artifacts_dir=artifacts_dir)["best_bundle"]
     pipeline: Pipeline = bundle["pipeline"]
 
-    explainer, feature_names = _get_explainer(Path(artifacts_dir))  # built once, then cached
+    explainer, feature_names = _get_explainer(
+        Path(artifacts_dir)
+    )  # built once, then cached
     input_df = pd.DataFrame([validated])[RAW_FEATURES]
     X_trans = _to_dense(pipeline.named_steps["preprocessor"].transform(input_df))
 
     shap_matrix, base_value = _shap_values_and_base(explainer, X_trans)
     row_shap = shap_matrix.ravel()
 
-    raw_prediction = float(pipeline.predict(input_df)[0])  # equals base_value + sum(SHAP)
+    raw_prediction = float(
+        pipeline.predict(input_df)[0]
+    )  # equals base_value + sum(SHAP)
     contributions = [
         {
             "feature": name,
@@ -537,8 +600,10 @@ def explain_prediction_shap(
     return {
         "model_used": bundle["model_name"],
         "base_value": round(base_value, 2),
-        "model_output": round(raw_prediction, 2),            # unclipped; matches the SHAP sum
-        "predicted_price": round(max(0.0, raw_prediction), 2),  # clipped at 0 for display
+        "model_output": round(raw_prediction, 2),  # unclipped; matches the SHAP sum
+        "predicted_price": round(
+            max(0.0, raw_prediction), 2
+        ),  # clipped at 0 for display
         "top_contributions": contributions[:top_n],
         "all_contributions": contributions,
     }
@@ -547,4 +612,7 @@ def explain_prediction_shap(
 if __name__ == "__main__":
     results = train_and_evaluate()
     print(json.dumps(results["metadata"]["models"], indent=2))
-    print("Interval coverage on test:", results["metadata"]["confidence_calibration"]["test_interval_coverage"])
+    print(
+        "Interval coverage on test:",
+        results["metadata"]["confidence_calibration"]["test_interval_coverage"],
+    )

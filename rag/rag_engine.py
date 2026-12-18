@@ -19,7 +19,9 @@ from docx.text.paragraph import Paragraph
 from groq import APIConnectionError, Groq, NotFoundError, RateLimitError
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
-from sentence_transformers import SentenceTransformer  # import torch before faiss on macOS
+from sentence_transformers import (
+    SentenceTransformer,
+)  # import torch before faiss on macOS
 import faiss
 
 from utils.config import (
@@ -56,8 +58,25 @@ Mandatory rules:
 
 # Words that suggest a short question depends on the previous turn.
 _REFERENCE_WORDS = {
-    "it", "its", "that", "this", "those", "these", "they", "them", "their", "he", "she",
-    "there", "above", "same", "former", "latter", "also", "else", "more",
+    "it",
+    "its",
+    "that",
+    "this",
+    "those",
+    "these",
+    "they",
+    "them",
+    "their",
+    "he",
+    "she",
+    "there",
+    "above",
+    "same",
+    "former",
+    "latter",
+    "also",
+    "else",
+    "more",
 }
 _FOLLOW_UP_STARTS = ("and ", "what about", "how about", "why", "so ")
 
@@ -109,7 +128,9 @@ def _extract_pdf(file_bytes: bytes, filename: str) -> list[dict[str, str]]:
             try:
                 reader.decrypt("")
             except Exception:  # noqa: BLE001
-                raise ValueError(f"'{filename}' is password-protected. Remove the password and upload again.")
+                raise ValueError(
+                    f"'{filename}' is password-protected. Remove the password and upload again."
+                )
         segments = []
         for idx, page in enumerate(reader.pages, start=1):
             text = (page.extract_text() or "").strip()
@@ -154,7 +175,9 @@ def _extract_docx(file_bytes: bytes, filename: str) -> list[dict[str, str]]:
                 seen: list[str] = []
                 for cell in row.cells:
                     cell_text = cell.text.strip()
-                    if cell_text and cell_text not in seen:  # merged cells repeat their text
+                    if (
+                        cell_text and cell_text not in seen
+                    ):  # merged cells repeat their text
                         seen.append(cell_text)
                 if seen:
                     parts.append(" | ".join(seen))
@@ -299,19 +322,26 @@ class RAGEngine:
         try:
             index = faiss.read_index(str(self.index_path))
             data = json.loads(self.metadata_path.read_text(encoding="utf-8"))
-            chunks = data["chunks"] if isinstance(data, dict) else data  # legacy format: bare list
-            stored_model = data.get("embedding_model") if isinstance(data, dict) else None
+            chunks = (
+                data["chunks"] if isinstance(data, dict) else data
+            )  # legacy format: bare list
+            stored_model = (
+                data.get("embedding_model") if isinstance(data, dict) else None
+            )
 
             if stored_model and stored_model != self.embedding_model_name:
                 logger.warning(
                     "Vectorstore was built with '%s' but '%s' is configured; ignoring it. Re-upload your documents.",
-                    stored_model, self.embedding_model_name,
+                    stored_model,
+                    self.embedding_model_name,
                 )
                 self._reset_memory()
                 return
             if index.ntotal != len(chunks):
                 logger.warning(
-                    "Vectorstore out of sync (%d vectors vs %d chunks); resetting.", index.ntotal, len(chunks)
+                    "Vectorstore out of sync (%d vectors vs %d chunks); resetting.",
+                    index.ntotal,
+                    len(chunks),
                 )
                 self._reset_memory()
                 return
@@ -334,7 +364,9 @@ class RAGEngine:
         tmp_meta = Path(str(self.metadata_path) + ".tmp")
         faiss.write_index(self.index, str(tmp_index))
         payload = {"embedding_model": self.embedding_model_name, "chunks": self.chunks}
-        tmp_meta.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp_meta.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         os.replace(tmp_index, self.index_path)
         os.replace(tmp_meta, self.metadata_path)
 
@@ -381,13 +413,17 @@ class RAGEngine:
                     }
                 )
         if not new_chunks:
-            raise ValueError(f"Document '{clean_name}' produced zero indexable text chunks.")
+            raise ValueError(
+                f"Document '{clean_name}' produced zero indexable text chunks."
+            )
 
         # Embed first: if this fails, the existing store is untouched.
         embeddings = self._encode([c["text"] for c in new_chunks], is_query=False)
 
         with self._lock:
-            self._remove_source(clean_name)  # re-uploads never leave stale chunks behind
+            self._remove_source(
+                clean_name
+            )  # re-uploads never leave stale chunks behind
             if self.index is None:
                 self.index = faiss.IndexFlatIP(embeddings.shape[1])
             self.index.add(embeddings)
@@ -395,7 +431,12 @@ class RAGEngine:
             self._save_store()
             total = len(self.chunks)
 
-        logger.info("Indexed '%s': %d chunks (total %d chunks)", clean_name, len(new_chunks), total)
+        logger.info(
+            "Indexed '%s': %d chunks (total %d chunks)",
+            clean_name,
+            len(new_chunks),
+            total,
+        )
         return {
             "filename": clean_name,
             "chunks_added": len(new_chunks),
@@ -415,7 +456,12 @@ class RAGEngine:
             for chunk in self.chunks:
                 src = chunk["source"]
                 entry = by_doc.setdefault(
-                    src, {"source": src, "chunk_count": 0, "uploaded_at": chunk.get("uploaded_at", "")}
+                    src,
+                    {
+                        "source": src,
+                        "chunk_count": 0,
+                        "uploaded_at": chunk.get("uploaded_at", ""),
+                    },
                 )
                 entry["chunk_count"] += 1
             return sorted(by_doc.values(), key=lambda d: d["source"].lower())
@@ -435,7 +481,13 @@ class RAGEngine:
             self._save_store()
 
     # ---- retrieval --------------------------------------------------------
-    def _mmr_select(self, cand_idx: list[int], cand_scores: list[float], top_k: int, lam: float = 0.7) -> list[int]:
+    def _mmr_select(
+        self,
+        cand_idx: list[int],
+        cand_scores: list[float],
+        top_k: int,
+        lam: float = 0.7,
+    ) -> list[int]:
         """Maximal Marginal Relevance: keep relevant chunks while avoiding near-duplicates."""
         vecs = np.vstack([self.index.reconstruct(int(i)) for i in cand_idx])
         rel = np.asarray(cand_scores, dtype=np.float32)
@@ -448,7 +500,8 @@ class RAGEngine:
                 sel_vecs = vecs[selected]
                 pick = max(
                     remaining,
-                    key=lambda r: lam * rel[r] - (1 - lam) * float(np.max(sel_vecs @ vecs[r])),
+                    key=lambda r: lam * rel[r]
+                    - (1 - lam) * float(np.max(sel_vecs @ vecs[r])),
                 )
             selected.append(pick)
             remaining.remove(pick)
@@ -505,23 +558,33 @@ class RAGEngine:
 
     # ---- chat helpers -----------------------------------------------------
     @staticmethod
-    def _prior_history(question: str, chat_history: Optional[list[dict[str, str]]]) -> list[dict[str, str]]:
+    def _prior_history(
+        question: str, chat_history: Optional[list[dict[str, str]]]
+    ) -> list[dict[str, str]]:
         """History without the current question (callers often append it before calling us)."""
         history = [m for m in (chat_history or []) if m.get("content")]
-        if history and history[-1].get("role") == "user" and history[-1]["content"].strip() == question:
+        if (
+            history
+            and history[-1].get("role") == "user"
+            and history[-1]["content"].strip() == question
+        ):
             history = history[:-1]
         return history
 
     @staticmethod
     def _contextualize_query(question: str, prior_history: list[dict[str, str]]) -> str:
         """Prepend the previous user question only for short follow-ups that refer back to it."""
-        previous_users = [m["content"].strip() for m in prior_history if m.get("role") == "user"]
+        previous_users = [
+            m["content"].strip() for m in prior_history if m.get("role") == "user"
+        ]
         if not previous_users:
             return question
 
         words = re.findall(r"[a-z']+", question.lower())
         is_short = len(words) < 10
-        refers_back = bool(set(words) & _REFERENCE_WORDS) or question.lower().startswith(_FOLLOW_UP_STARTS)
+        refers_back = bool(
+            set(words) & _REFERENCE_WORDS
+        ) or question.lower().startswith(_FOLLOW_UP_STARTS)
         if is_short and refers_back:
             return f"{previous_users[-1]} {question}".strip()
         return question
@@ -535,17 +598,25 @@ class RAGEngine:
             f"{safe_text}\n</excerpt>"
         )
 
-    def _chat(self, client: Groq, model: str, messages: list[dict[str, str]]) -> tuple[str, str]:
+    def _chat(
+        self, client: Groq, model: str, messages: list[dict[str, str]]
+    ) -> tuple[str, str]:
         """Call Groq, falling back to another available model if the configured one is gone."""
         try:
-            resp = client.chat.completions.create(model=model, messages=messages, temperature=0.1, max_tokens=1400)
+            resp = client.chat.completions.create(
+                model=model, messages=messages, temperature=0.1, max_tokens=1400
+            )
         except NotFoundError:
             fallback = select_fallback_groq_model(client)
             if not fallback or fallback == model:
                 raise
-            logger.warning("Model %s unavailable for RAG; falling back to %s", model, fallback)
+            logger.warning(
+                "Model %s unavailable for RAG; falling back to %s", model, fallback
+            )
             model = fallback
-            resp = client.chat.completions.create(model=model, messages=messages, temperature=0.1, max_tokens=1400)
+            resp = client.chat.completions.create(
+                model=model, messages=messages, temperature=0.1, max_tokens=1400
+            )
         return (resp.choices[0].message.content or "").strip(), model
 
     # ---- question answering ----------------------------------------------
@@ -576,9 +647,15 @@ class RAGEngine:
             )
 
         prior = self._prior_history(clean_q, chat_history)
-        retrieved = self.retrieve(self._contextualize_query(clean_q, prior), top_k=top_k, min_score=min_score)
+        retrieved = self.retrieve(
+            self._contextualize_query(clean_q, prior), top_k=top_k, min_score=min_score
+        )
         if not retrieved:
-            return RAGResponse(answer=NO_ANSWER_MESSAGE, has_sufficient_context=False, model_used=resolved_model)
+            return RAGResponse(
+                answer=NO_ANSWER_MESSAGE,
+                has_sufficient_context=False,
+                model_used=resolved_model,
+            )
 
         resolved_key = get_groq_api_key(api_key)
         if not resolved_key:
@@ -586,7 +663,9 @@ class RAGEngine:
                 "GROQ_API_KEY is not configured. Set it in .env or enter your Groq API key in the sidebar."
             )
 
-        context_blocks = [self._format_excerpt(i, ch) for i, ch in enumerate(retrieved, start=1)]
+        context_blocks = [
+            self._format_excerpt(i, ch) for i, ch in enumerate(retrieved, start=1)
+        ]
         citations = [
             {
                 "chunk_id": ch.chunk_id,
@@ -598,7 +677,9 @@ class RAGEngine:
             for ch in retrieved
         ]
 
-        messages: list[dict[str, str]] = [{"role": "system", "content": RAG_SYSTEM_PROMPT}]
+        messages: list[dict[str, str]] = [
+            {"role": "system", "content": RAG_SYSTEM_PROMPT}
+        ]
         for msg in prior[-6:]:
             if msg.get("role") in {"user", "assistant"}:
                 messages.append({"role": msg["role"], "content": str(msg["content"])})
@@ -615,23 +696,33 @@ class RAGEngine:
         )
 
         try:
-            answer, resolved_model = self._chat(Groq(api_key=resolved_key), resolved_model, messages)
+            answer, resolved_model = self._chat(
+                Groq(api_key=resolved_key), resolved_model, messages
+            )
         except RateLimitError as exc:
             logger.warning("Groq rate limit hit during RAG generation: %s", exc)
-            raise RAGRateLimitError("Groq rate limit reached. Please wait a moment and try again.") from exc
+            raise RAGRateLimitError(
+                "Groq rate limit reached. Please wait a moment and try again."
+            ) from exc
         except APIConnectionError as exc:
             logger.error("Groq connection error during RAG generation: %s", exc)
-            raise RuntimeError("Could not reach the Groq API. Check your internet connection and try again.") from exc
+            raise RuntimeError(
+                "Could not reach the Groq API. Check your internet connection and try again."
+            ) from exc
         except Exception as exc:  # noqa: BLE001
             logger.error("Groq API error during RAG generation: %s", exc)
             raise RuntimeError(f"Groq API error during RAG Q&A: {exc}") from exc
 
-        insufficient = NO_ANSWER_TOKEN in answer or "do not contain the answer" in answer.lower()
+        insufficient = (
+            NO_ANSWER_TOKEN in answer or "do not contain the answer" in answer.lower()
+        )
         answer = answer.replace(NO_ANSWER_TOKEN, "").strip() or NO_ANSWER_MESSAGE
 
         return RAGResponse(
             answer=answer,
-            citations=[] if insufficient else citations,  # no citations next to a "not found" answer
+            citations=(
+                [] if insufficient else citations
+            ),  # no citations next to a "not found" answer
             has_sufficient_context=not insufficient,
             model_used=resolved_model,
         )

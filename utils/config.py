@@ -31,14 +31,19 @@ DEFAULT_DATASET_URL: str = (
 
 # Saved model & evaluation artifact paths
 BEST_MODEL_PATH: Path = ARTIFACTS_DIR / "best_model.joblib"
-ALL_MODELS_PATH: Path = ARTIFACTS_DIR / "trained_models.joblib"
 METRICS_PATH: Path = ARTIFACTS_DIR / "model_metrics.json"
 EVAL_DATA_PATH: Path = ARTIFACTS_DIR / "evaluation_results.joblib"
 SHAP_SUMMARY_PATH: Path = ARTIFACTS_DIR / "shap_summary.json"
 
 # Dataset schema definitions
 TARGET_COL: str = "price"
-NUMERIC_BASE_FEATURES: list[str] = ["area", "bedrooms", "bathrooms", "stories", "parking"]
+NUMERIC_BASE_FEATURES: list[str] = [
+    "area",
+    "bedrooms",
+    "bathrooms",
+    "stories",
+    "parking",
+]
 BINARY_FEATURES: list[str] = [
     "mainroad",
     "guestroom",
@@ -114,7 +119,9 @@ def select_fallback_groq_model(client: Any) -> Optional[str]:
     except Exception:
         return None
     excluded = ("whisper", "orpheus", "prompt-guard", "safeguard")
-    chat_models = [m for m in available if not any(tag in m.lower() for tag in excluded)]
+    chat_models = [
+        m for m in available if not any(tag in m.lower() for tag in excluded)
+    ]
     for preferred in SUPPORTED_GROQ_MODELS:
         if preferred in chat_models:
             return preferred

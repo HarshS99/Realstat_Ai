@@ -77,7 +77,9 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
         parking = df["parking"].fillna(0).clip(lower=0)
 
         total_rooms = bedrooms + bathrooms
-        amenity_score = sum((df[col] == "yes").fillna(False).astype(int) for col in BINARY_FEATURES)
+        amenity_score = sum(
+            (df[col] == "yes").fillna(False).astype(int) for col in BINARY_FEATURES
+        )
 
         df["log_area"] = np.log1p(area)
         df["total_rooms"] = total_rooms
@@ -91,7 +93,9 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
 
 def build_preprocessor(scale_numeric: bool = True) -> Pipeline:
     """Build a leakage-free preprocessing pipeline with optional scaling for linear models."""
-    numeric_steps: list[tuple[str, Any]] = [("imputer", SimpleImputer(strategy="median"))]
+    numeric_steps: list[tuple[str, Any]] = [
+        ("imputer", SimpleImputer(strategy="median"))
+    ]
     if scale_numeric:
         numeric_steps.append(("scaler", StandardScaler()))
 
@@ -166,12 +170,16 @@ def clean_raw_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = df.copy()
     cleaned.columns = [str(col).strip().lower() for col in cleaned.columns]
 
-    expected_cols = set(RAW_FEATURES + ([TARGET_COL] if TARGET_COL in cleaned.columns else []))
+    expected_cols = set(
+        RAW_FEATURES + ([TARGET_COL] if TARGET_COL in cleaned.columns else [])
+    )
     missing_cols = sorted(expected_cols - set(cleaned.columns))
     if missing_cols:
         raise ValueError(f"Dataset is missing required columns: {missing_cols}")
 
-    for col in NUMERIC_BASE_FEATURES + ([TARGET_COL] if TARGET_COL in cleaned.columns else []):
+    for col in NUMERIC_BASE_FEATURES + (
+        [TARGET_COL] if TARGET_COL in cleaned.columns else []
+    ):
         cleaned[col] = pd.to_numeric(cleaned[col], errors="coerce")
 
     for col in BINARY_FEATURES + CATEGORICAL_FEATURES:
@@ -193,7 +201,9 @@ def load_housing_data(dataset_path: Path = DATASET_PATH) -> pd.DataFrame:
     resolved_path = ensure_dataset(dataset_path=dataset_path)
     df = pd.read_csv(resolved_path)
     cleaned = clean_raw_dataframe(df)
-    logger.info("Loaded housing dataset: %d rows, %d columns", len(cleaned), cleaned.shape[1])
+    logger.info(
+        "Loaded housing dataset: %d rows, %d columns", len(cleaned), cleaned.shape[1]
+    )
     return cleaned
 
 
@@ -256,7 +266,11 @@ def detect_outliers_iqr(
     factor: float = 1.5,
 ) -> pd.DataFrame:
     """Detect outliers per numeric column using the interquartile range (IQR) rule."""
-    target_cols = columns or ([TARGET_COL] + NUMERIC_BASE_FEATURES if TARGET_COL in df.columns else NUMERIC_BASE_FEATURES)
+    target_cols = columns or (
+        [TARGET_COL] + NUMERIC_BASE_FEATURES
+        if TARGET_COL in df.columns
+        else NUMERIC_BASE_FEATURES
+    )
     rows = []
     for col in target_cols:
         series = pd.to_numeric(df[col], errors="coerce").dropna()
@@ -287,13 +301,21 @@ def compute_correlation_matrix(df: pd.DataFrame) -> pd.DataFrame:
     corr_df = df.copy()
     for col in BINARY_FEATURES:
         if col in corr_df.columns:
-            corr_df[col] = (corr_df[col].astype("string").str.lower() == "yes").astype(int)
+            corr_df[col] = (corr_df[col].astype("string").str.lower() == "yes").astype(
+                int
+            )
     if "furnishingstatus" in corr_df.columns:
         furnish_map = {"unfurnished": 0, "semi-furnished": 1, "furnished": 2}
         corr_df["furnishing_ordinal"] = (
-            corr_df["furnishingstatus"].astype("string").str.lower().map(furnish_map).fillna(1)
+            corr_df["furnishingstatus"]
+            .astype("string")
+            .str.lower()
+            .map(furnish_map)
+            .fillna(1)
         )
-    numeric_cols = [c for c in corr_df.columns if pd.api.types.is_numeric_dtype(corr_df[c])]
+    numeric_cols = [
+        c for c in corr_df.columns if pd.api.types.is_numeric_dtype(corr_df[c])
+    ]
     return corr_df[numeric_cols].corr().round(3)
 
 
