@@ -2,6 +2,21 @@
 
 An end-to-end Machine Learning, Business Intelligence, Autonomous AI Agent, and Document RAG platform built with Python, Scikit-learn, XGBoost, SHAP, Sentence Transformers, FAISS, Groq LLM API, and Streamlit.
 
+## Live Repository
+
+- GitHub: [HarshS99/Realstat_Ai](https://github.com/HarshS99/Realstat_Ai)
+- Application entry point: [frontend/app.py](frontend/app.py)
+
+## Features
+
+- Modern responsive Streamlit dashboard with animated 3D property-city graphics
+- Leakage-safe ML training and model comparison
+- Calibrated 80% property price prediction intervals
+- Global and local SHAP explainability
+- Autonomous Groq real-estate analyst with property tools
+- FAISS document search for PDF, TXT, and DOCX files
+- Citation-backed RAG responses
+
 ## 1. Architecture Overview
 
 ```text

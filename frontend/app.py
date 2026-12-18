@@ -61,37 +61,220 @@ def _inject_custom_css() -> None:
     st.markdown(
         """
         <style>
-        .hero-box {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1d4ed8 100%);
-            padding: 1.5rem 1.8rem;
-            border-radius: 14px;
-            color: #f8fafc;
-            margin-bottom: 1.2rem;
-            border: 1px solid rgba(148, 163, 184, 0.25);
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: "Manrope", sans-serif;
         }
+
+        .stApp {
+            background:
+                radial-gradient(circle at 85% 5%, rgba(37, 99, 235, 0.14), transparent 24rem),
+                linear-gradient(145deg, #f8fafc 0%, #eef5ff 100%);
+        }
+
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #0b1220 0%, #111c31 100%);
+            border-right: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        [data-testid="stSidebar"] * {
+            color: #e5edf7;
+        }
+
+        [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+            color: #94a3b8;
+        }
+
+        [data-testid="stHeader"] {
+            background: transparent;
+        }
+
+        [data-testid="stMetric"] {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1rem 1.05rem;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+        }
+
+        [data-testid="stMetricLabel"] {
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        [data-testid="stMetricValue"] {
+            color: #0f172a;
+        }
+
+        .hero-box {
+            position: relative;
+            overflow: hidden;
+            min-height: 230px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+            align-items: center;
+            background:
+                linear-gradient(135deg, rgba(8, 15, 31, 0.98), rgba(21, 38, 73, 0.96)),
+                radial-gradient(circle at 75% 20%, #2563eb, transparent 20rem);
+            padding: 2.2rem 2.4rem;
+            border-radius: 22px;
+            color: #f8fafc;
+            margin-bottom: 1.35rem;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 24px 65px rgba(30, 64, 175, 0.17);
+        }
+
         .hero-box h1 {
             margin: 0 0 0.35rem 0;
-            font-size: 1.9rem;
-            font-weight: 700;
+            max-width: 760px;
+            font-size: clamp(2rem, 3vw, 3.25rem);
+            line-height: 1.05;
+            font-weight: 800;
             color: #ffffff;
+            letter-spacing: -0.045em;
         }
+
         .hero-box p {
             margin: 0;
+            max-width: 730px;
             color: #cbd5e1;
-            font-size: 0.98rem;
+            font-size: 1.02rem;
+            line-height: 1.65;
         }
+
+        .hero-copy {
+            position: relative;
+            z-index: 3;
+        }
+
+        .hero-orbit {
+            position: relative;
+            height: 180px;
+            perspective: 800px;
+            transform-style: preserve-3d;
+        }
+
+        .city {
+            position: absolute;
+            inset: 12px 10px 0;
+            transform: rotateX(58deg) rotateZ(-38deg);
+            transform-style: preserve-3d;
+            animation: cityFloat 6s ease-in-out infinite;
+        }
+
+        .tower {
+            position: absolute;
+            bottom: 18px;
+            width: 44px;
+            background: linear-gradient(135deg, #60a5fa, #1d4ed8);
+            border: 1px solid rgba(191, 219, 254, 0.65);
+            box-shadow:
+                10px 12px 0 rgba(30, 64, 175, 0.48),
+                16px 20px 30px rgba(37, 99, 235, 0.28);
+            transform-style: preserve-3d;
+        }
+
+        .tower::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -10px;
+            height: 10px;
+            background: #93c5fd;
+            transform: skewX(-45deg);
+            transform-origin: bottom;
+        }
+
+        .tower-a { left: 30px; height: 78px; }
+        .tower-b { left: 92px; height: 118px; animation: towerPulse 3.8s ease-in-out infinite; }
+        .tower-c { left: 154px; height: 58px; animation: towerPulse 4.6s 0.7s ease-in-out infinite; }
+        .tower-d { left: 216px; height: 92px; animation: towerPulse 4.2s 1.1s ease-in-out infinite; }
+
+        .orbit-ring {
+            position: absolute;
+            width: 210px;
+            height: 210px;
+            left: 35px;
+            top: -18px;
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            border-radius: 50%;
+            transform: rotateX(62deg) rotateZ(12deg);
+            animation: ringSpin 12s linear infinite;
+        }
+
+        @keyframes cityFloat {
+            0%, 100% { transform: rotateX(58deg) rotateZ(-38deg) translateY(0); }
+            50% { transform: rotateX(58deg) rotateZ(-38deg) translateY(-8px); }
+        }
+
+        @keyframes towerPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.18); }
+        }
+
+        @keyframes ringSpin {
+            to { transform: rotateX(62deg) rotateZ(372deg); }
+        }
+
         .kpi-card {
             background: rgba(30, 41, 59, 0.55);
             border: 1px solid rgba(148, 163, 184, 0.22);
             border-radius: 12px;
             padding: 0.95rem 1.1rem;
         }
+
         .disclaimer-box {
             background: rgba(245, 158, 11, 0.12);
             border-left: 4px solid #f59e0b;
             padding: 0.85rem 1rem;
             border-radius: 8px;
             margin: 0.75rem 0;
+        }
+
+        .platform-card {
+            min-height: 170px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 1.15rem;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.07);
+            transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+        }
+
+        .platform-card:hover {
+            transform: translateY(-6px);
+            border-color: #93c5fd;
+            box-shadow: 0 18px 42px rgba(37, 99, 235, 0.13);
+        }
+
+        .platform-card h3 {
+            color: #1e293b;
+            font-size: 1rem;
+            margin: 0 0 0.5rem;
+        }
+
+        .platform-card p {
+            color: #64748b;
+            line-height: 1.55;
+            margin: 0;
+        }
+
+        @media (max-width: 900px) {
+            .hero-box {
+                grid-template-columns: 1fr;
+                padding: 1.6rem;
+            }
+            .hero-orbit {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .city, .tower, .orbit-ring {
+                animation: none;
+            }
         }
         </style>
         """,
@@ -167,8 +350,19 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
     st.markdown(
         """
         <div class="hero-box">
-            <h1>RealEstate AI — Property Valuation & Market Intelligence</h1>
-            <p>End-to-end Machine Learning regression, SHAP explainability, autonomous Groq AI Analyst, and FAISS-powered Document RAG.</p>
+            <div class="hero-copy">
+                <h1>RealEstate AI — Property Valuation & Market Intelligence</h1>
+                <p>End-to-end Machine Learning regression, SHAP explainability, an autonomous Groq AI Analyst, and FAISS-powered document intelligence.</p>
+            </div>
+            <div class="hero-orbit" aria-hidden="true">
+                <div class="orbit-ring"></div>
+                <div class="city">
+                    <div class="tower tower-a"></div>
+                    <div class="tower tower-b"></div>
+                    <div class="tower tower-c"></div>
+                    <div class="tower tower-d"></div>
+                </div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -216,10 +410,22 @@ def render_home(df: pd.DataFrame, artifacts: dict[str, Any], rag: RAGEngine) -> 
 
     st.markdown("### Platform Modules")
     m1, m2, m3, m4 = st.columns(4)
-    m1.info("**ML Price Prediction**\n5-model CV pipeline with calibrated 80% uncertainty bounds & local SHAP.")
-    m2.info("**Business Intelligence**\nInteractive EDA, IQR outlier diagnostics, correlations, and residual charts.")
-    m3.info("**Autonomous Groq Agent**\nTool-calling analyst for pricing, comparisons, SHAP drivers, and reports.")
-    m4.info("**Document RAG Chatbot**\nPDF/TXT/DOCX ingestion with Sentence Transformers, FAISS, and citations.")
+    m1.markdown(
+        '<div class="platform-card"><h3>ML Price Prediction</h3><p>Five-model cross-validation with calibrated 80% uncertainty bounds and local SHAP explanations.</p></div>',
+        unsafe_allow_html=True,
+    )
+    m2.markdown(
+        '<div class="platform-card"><h3>Business Intelligence</h3><p>Interactive EDA, IQR diagnostics, correlations, residual charts, and market comparisons.</p></div>',
+        unsafe_allow_html=True,
+    )
+    m3.markdown(
+        '<div class="platform-card"><h3>Autonomous Groq Agent</h3><p>A tool-calling analyst for valuations, property comparisons, SHAP drivers, and reports.</p></div>',
+        unsafe_allow_html=True,
+    )
+    m4.markdown(
+        '<div class="platform-card"><h3>Document RAG Chatbot</h3><p>PDF, TXT, and DOCX ingestion with Sentence Transformers, FAISS retrieval, and citations.</p></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_prediction(df: pd.DataFrame, artifacts: dict[str, Any]) -> None:
