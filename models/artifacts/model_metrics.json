@@ -1,0 +1,119 @@
+{
+  "best_model_name": "Ridge Regression",
+  "selection_criterion": "5-fold nested CV RMSE (train split only)",
+  "dataset_rows": 545,
+  "train_rows": 436,
+  "test_rows": 109,
+  "models": [
+    {
+      "model": "Ridge Regression",
+      "cv_mae": 789711.15,
+      "cv_mse": 1207527994635.35,
+      "cv_rmse": 1091996.06,
+      "cv_r2": 0.6371,
+      "test_mae": 767980.32,
+      "test_mse": 1087420997584.45,
+      "test_rmse": 1042794.8,
+      "test_r2": 0.7026,
+      "best_params": {
+        "model__alpha": 25.0
+      }
+    },
+    {
+      "model": "Lasso Regression",
+      "cv_mae": 792997.49,
+      "cv_mse": 1226704429468.73,
+      "cv_rmse": 1101262.95,
+      "cv_r2": 0.6311,
+      "test_mae": 781127.46,
+      "test_mse": 1114651289551.91,
+      "test_rmse": 1055770.47,
+      "test_r2": 0.6951,
+      "best_params": {
+        "model__alpha": 25000.0
+      }
+    },
+    {
+      "model": "Linear Regression",
+      "cv_mae": 799073.43,
+      "cv_mse": 1231518164662.45,
+      "cv_rmse": 1103475.62,
+      "cv_r2": 0.6291,
+      "test_mae": 777353.33,
+      "test_mse": 1135129216850.52,
+      "test_rmse": 1065424.43,
+      "test_r2": 0.6895,
+      "best_params": {}
+    },
+    {
+      "model": "XGBoost",
+      "cv_mae": 813941.91,
+      "cv_mse": 1333554026905.6,
+      "cv_rmse": 1151018.8,
+      "cv_r2": 0.6005,
+      "test_mae": 750577.56,
+      "test_mse": 1059625445968.23,
+      "test_rmse": 1029381.1,
+      "test_r2": 0.7102,
+      "best_params": {
+        "model__learning_rate": 0.06,
+        "model__max_depth": 3,
+        "model__n_estimators": 150,
+        "model__subsample": 0.8
+      }
+    },
+    {
+      "model": "Random Forest",
+      "cv_mae": 817302.18,
+      "cv_mse": 1335267060272.18,
+      "cv_rmse": 1151083.33,
+      "cv_r2": 0.5982,
+      "test_mae": 778665.23,
+      "test_mse": 1205950384652.56,
+      "test_rmse": 1098157.72,
+      "test_r2": 0.6702,
+      "best_params": {
+        "model__max_depth": 10,
+        "model__min_samples_leaf": 2,
+        "model__n_estimators": 300
+      }
+    }
+  ],
+  "confidence_calibration": {
+    "oof_mae": 788545.33,
+    "oof_rmse": 1095587.09,
+    "rel_residual_q10": -0.27112195440690756,
+    "rel_residual_q90": 0.2744865139213506,
+    "rel_residual_std": 0.21682005397366494,
+    "price_floor": 439250.0,
+    "test_interval_coverage": 0.8532
+  },
+  "training_numeric_ranges": {
+    "area": {
+      "min": 1650.0,
+      "max": 16200.0
+    },
+    "bedrooms": {
+      "min": 1.0,
+      "max": 6.0
+    },
+    "bathrooms": {
+      "min": 1.0,
+      "max": 4.0
+    },
+    "stories": {
+      "min": 1.0,
+      "max": 4.0
+    },
+    "parking": {
+      "min": 0.0,
+      "max": 3.0
+    }
+  },
+  "target_stats": {
+    "min": 1750000.0,
+    "max": 13300000.0,
+    "mean": 4766729.247706422,
+    "median": 4340000.0
+  }
+}
